@@ -1,4 +1,6 @@
-"""Author: Dominik Svoboda, C4a, Shift planning"""
+"""Author: Dominik Svoboda, C4a, Shift planning
+Paralelni vypocet: procesy, sberac vysledku, zapis vysledku a logu.
+"""
 import multiprocessing as mp
 import os
 import queue
@@ -11,6 +13,7 @@ from rules import DAYS
 
 
 def new_folder():
+    """Vytvori ve slozce runs novou slozku pro jeden vypocet a vrati jeji cestu."""
     name = datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + f"_{os.getpid()}"
     path = os.path.join("runs", name)
     while os.path.exists(path):
@@ -19,12 +22,14 @@ def new_folder():
     return path
 
 def write_log(folder,who,text):
+    """Zapise do logu cas, cislo procesu a text a hned je ulozi na disk."""
     with open(os.path.join(folder, f"log_{who}.txt"), "a", encoding="utf-8") as file:
         file.write(f"{datetime.now()} PID {os.getpid()} {text}\n")
         file.flush()
         os.fsync(file.fileno())
 
 def format_table(number,schedule):
+    """Prevede rozpis na citelnou tabulku, jeden radek je jeden den."""
     text = f"Rozpis {number}\n"
     for day in range(1,len(schedule)// 2+1):
         day_shift = ", ".join(schedule[day * 2 - 2])
@@ -34,6 +39,7 @@ def format_table(number,schedule):
     return text
 
 def worker(worker_id,settings,tasks,next_task,results,running,stop,folder):
+    """Prace jednoho procesu: bere si ukoly, hleda rozpisy a posila je do fronty."""
     write_log(folder, worker_id, "start")
     batch_size = 1000
     if settings["limit"] is not None and settings["limit"] < 1000:
@@ -58,7 +64,9 @@ def worker(worker_id,settings,tasks,next_task,results,running,stop,folder):
     write_log(folder, worker_id, "end")
 
 class Calculation:
+    """Jeden vypocet: spousti procesy, ovlada je a sbira jejich vysledky."""
     def __init__(self,settings):
+        """Rozdeli praci, spusti procesy a sberac a pocka, az se vsechny procesy rozbehnou."""
         self.settings = settings
         self.state = "BĚŽÍ"
         self.count=0
@@ -90,12 +98,14 @@ class Calculation:
             time.sleep(0.01)
 
     def request_stop(self,reason):
+        """Rekne vsem procesum, ze maji skoncit, a zapamatuje si duvod."""
         if self.state == "BĚŽÍ":
             self.state = reason
         self.stop.set()
         self.running.set()
 
     def shut_down(self):
+        """Ukonci vypocet a pocka na procesy, zaseknuty proces ukonci nasilim."""
         self.request_stop("UKONČENO")
         self.collector.join(5)
         for process in self.processes:
@@ -104,14 +114,17 @@ class Calculation:
                 process.terminate()
 
     def pause(self):
+        """Pozastavi vsechny procesy."""
         self.running.clear()
         write_log(self.folder, "main", "pause")
 
     def resume(self):
+        """Necha pozastavene procesy pokracovat."""
         self.running.set()
         write_log(self.folder, "main", "resume")
 
     def print_status(self):
+        """Vypise stav vypoctu a co prave dela kazdy pracovnik."""
         state = self.state
         if not self.running.is_set():
             state="PAUZA"
@@ -120,6 +133,7 @@ class Calculation:
             print(f"  pracovník {worker_id}: {self.activity.get(worker_id, 'startuje')}, běží: {process.is_alive()}")
 
     def collect(self):
+        """Vlakno sberace: cte frontu, pocita a uklada rozpisy, hlida LIMIT a TIMEOUT."""
         remaining = len(self.processes)
         last_time = time.time()
         file = open(os.path.join(self.folder,"results.txt"),"w",encoding="utf-8")

@@ -1,4 +1,7 @@
-"""Author: Dominik Svoboda, C4a, Shift planning"""
+"""Author: Dominik Svoboda, C4a, Shift planning
+Ovladani programu: nacteni JSON, kontrola nastaveni a prikazy uzivatele.
+Pri spusteni se program prepne do hlavni slozky projektu, aby nasel config a runs.
+"""
 import json
 import multiprocessing as mp
 import os
@@ -8,6 +11,7 @@ from search import find_understaffed_days
 from rules import RULES
 
 def check_settings(settings):
+    """Zkontroluje nastaveni z JSON, vrati text chyby, nebo None."""
     for rule in settings["pravidla"]:
         if rule["typ"] not in RULES:
             return f"neznám pravidlo {rule['typ']}"
@@ -23,6 +27,7 @@ def check_settings(settings):
     return None
 
 def start_calculation(path, locks):
+    """Nacte JSON, prida zamky, zkontroluje nastaveni a spusti vypocet."""
     with open(path, encoding="utf-8") as file:
         settings = json.load(file)
     settings["pravidla"] += locks
@@ -33,6 +38,7 @@ def start_calculation(path, locks):
     return Calculation(settings)
 
 def create_locks(schedule, first_day, last_day):
+    """Vyrobi z rozpisu zamky pro dny od first_day do last_day."""
     locks = []
     for day in range(first_day, last_day + 1):
         day_shift = list(schedule[day * 2 - 2])
@@ -42,6 +48,7 @@ def create_locks(schedule, first_day, last_day):
     return locks
 
 def main():
+    """Cte prikazy uzivatele a podle nich ovlada vypocet."""
     calculation = None
     path = ""
     locks = []
