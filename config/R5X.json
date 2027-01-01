@@ -1,0 +1,51 @@
+{
+  "pocet_dni": 7,
+  "lekari": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": [],
+    "Filip": []
+  },
+  "obsazeni": {
+    "D": 2,
+    "N": 2
+  },
+  "pravidla": [
+    {
+      "typ": "jednou_denne"
+    },
+    {
+      "typ": "nemuze",
+      "lekar": "Adam",
+      "dny": [
+        "Pa"
+      ]
+    },
+    {
+      "typ": "nemuze",
+      "lekar": "Barbora",
+      "dny": [
+        "Pa"
+      ]
+    },
+    {
+      "typ": "nemuze",
+      "lekar": "Cyril",
+      "dny": [
+        "Pa"
+      ]
+    },
+    {
+      "typ": "nemuze",
+      "lekar": "David",
+      "dny": [
+        "Pa"
+      ]
+    }
+  ],
+  "procesy": 4,
+  "limit": null,
+  "timeout": null
+}

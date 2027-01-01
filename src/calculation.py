@@ -9,7 +9,32 @@ from datetime import datetime
 from search import search,split_work
 from rules import DAYS
 
-def worker(worker_id,settings,tasks,next_task,results,running,stop):
+
+def new_folder():
+    name = datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + f"_{os.getpid()}"
+    path = os.path.join("runs", name)
+    while os.path.exists(path):
+        path += "x"
+    os.makedirs(path)
+    return path
+
+def write_log(folder,who,text):
+    with open(os.path.join(folder, f"log_{who}.txt"), "a", encoding="utf-8") as file:
+        file.write(f"{datetime.now()} PID {os.getpid()} {text}\n")
+        file.flush()
+        os.fsync(file.fileno())
+
+def format_table(number,schedule):
+    text = f"Rozpis {number}\n"
+    for day in range(1,len(schedule)// 2+1):
+        day_shift = ", ".join(schedule[day * 2 - 2])
+        night_shift = ", ".join(schedule[day * 2 - 1])
+        day_label = DAYS[(day - 1) % 7]
+        text += f"  den {day:2} {day_label} | denní: {day_shift:25} | noční: {night_shift}\n"
+    return text
+
+def worker(worker_id,settings,tasks,next_task,results,running,stop,folder):
+    write_log(folder, worker_id, "start")
     batch_size = 1000
     if settings["limit"] is not None and settings["limit"] < 1000:
         batch_size = settings["limit"]
@@ -20,6 +45,7 @@ def worker(worker_id,settings,tasks,next_task,results,running,stop):
         if task_number >= len(tasks):
             break
         results.put((worker_id,"task",task_number))
+        write_log(folder, worker_id, f"starting task {task_number + 1}")
         batch=[]
         for schedule in search(tasks[task_number],settings,running,stop):
             batch.append(schedule)
@@ -27,7 +53,9 @@ def worker(worker_id,settings,tasks,next_task,results,running,stop):
                 results.put((worker_id,"solutions",batch))
                 batch=[]
         results.put((worker_id,"solutions",batch))
+        write_log(folder, worker_id, f"finished task {task_number + 1}")
     results.put((worker_id,"finished",None))
+    write_log(folder, worker_id, "end")
 
 class Calculation:
     def __init__(self,settings):
@@ -37,6 +65,7 @@ class Calculation:
         self.elapsed=0
         self.activity={}
         self.found=[]
+        self.folder = new_folder()
 
         self.running= mp.Event()
         self.running.set()
@@ -48,7 +77,7 @@ class Calculation:
         self.processes=[]
         for worker_id in range(settings["procesy"]):
             process=mp.Process(target=worker,daemon=True,args=(
-                worker_id,settings,self.tasks,self.next_task,self.results,self.running,self.stop
+                worker_id,settings,self.tasks,self.next_task,self.results,self.running,self.stop,self.folder
             ))
             process.start()
             self.processes.append(process)
@@ -72,9 +101,11 @@ class Calculation:
 
     def pause(self):
         self.running.clear()
+        write_log(self.folder, "main", "pause")
 
     def resume(self):
         self.running.set()
+        write_log(self.folder, "main", "resume")
 
     def print_status(self):
         state = self.state
@@ -87,6 +118,7 @@ class Calculation:
     def collect(self):
         remaining = len(self.processes)
         last_time = time.time()
+        file = open(os.path.join(self.folder,"results.txt"),"w",encoding="utf-8")
         while remaining>0:
             try:
                 worker_id,kind,data=self.results.get(timeout=0.2)
@@ -107,6 +139,8 @@ class Calculation:
                     self.count+=1
                     if self.count<=100:
                         self.found.append(schedule)
+                    if self.count <= 10000:
+                        file.write(format_table(self.count,schedule))
             elif kind=="finished":
                 self.activity[worker_id]="hotovo"
                 remaining-=1
@@ -120,3 +154,7 @@ class Calculation:
             self.state = "HOTOVO"
         message = f"{self.state}, rozpisů: {self.count}, čas: {self.elapsed:.1f} s"
         print(message)
+        file.write(message + "\n")
+        file.close()
+        write_log(self.folder,"main",message)
+        print("Výsledky:",self.folder)

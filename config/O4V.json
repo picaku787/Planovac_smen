@@ -1,0 +1,102 @@
+{
+  "pocet_dni": 28,
+  "lekari": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": [],
+    "Filip": [],
+    "Gabriela": [],
+    "Hana": [],
+    "Ivan": [],
+    "Jana": []
+  },
+  "obsazeni": {
+    "D": 3,
+    "D_vikend": 2,
+    "N": 2
+  },
+  "pravidla": [
+    {
+      "typ": "jednou_denne"
+    },
+    {
+      "typ": "nemuze",
+      "lekar": "Adam",
+      "dny": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "typ": "nemuze",
+      "lekar": "Barbora",
+      "dny": [
+        1,
+        8,
+        15
+      ]
+    },
+    {
+      "typ": "nemuze",
+      "lekar": "Cyril",
+      "sluzba": "N",
+      "dny": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "typ": "maximum",
+      "lekar": "David",
+      "pocet": 8
+    },
+    {
+      "typ": "ne_spolu",
+      "lekari": [
+        "Eva",
+        "Filip"
+      ],
+      "dny": [
+        "Po",
+        "Ut",
+        "St",
+        "Ct",
+        "Pa"
+      ]
+    },
+    {
+      "typ": "max_v_rade",
+      "lekar": "Gabriela",
+      "pocet": 3
+    },
+    {
+      "typ": "minimum",
+      "lekar": "Hana",
+      "sluzba": "D",
+      "obdobi": "tyden",
+      "pocet": 1
+    }
+  ],
+  "procesy": 4,
+  "limit": 1,
+  "timeout": null
+}

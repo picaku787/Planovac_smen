@@ -2,12 +2,33 @@
 import json
 import multiprocessing as mp
 
-from calculation import Calculation
+from calculation import Calculation, format_table
+from search import find_understaffed_days
+from rules import RULES
+
+def check_settings(settings):
+    for rule in settings["pravidla"]:
+        if rule["typ"] not in RULES:
+            return f"neznám pravidlo {rule['typ']}"
+        names = rule.get("lekari", []) + rule.get("s", [])
+        if "lekar" in rule:
+            names.append(rule["lekar"])
+        for name in names:
+            if name not in settings["lekari"]:
+                return f"lékař {name} není v seznamu lékařů"
+    understaffed = find_understaffed_days(settings)
+    if understaffed:
+        return f"tyto dny nejde obsadit: {understaffed}"
+    return None
 
 def start_calculation(path, locks):
     with open(path, encoding="utf-8") as file:
         settings = json.load(file)
     settings["pravidla"] += locks
+    error = check_settings(settings)
+    if error is not None:
+        print("Nejde spustit:", error)
+        return None
     return Calculation(settings)
 
 def main():
@@ -19,31 +40,34 @@ def main():
         parts = input("> ").split()
         if not parts:
             continue
-        command = parts[0]
         try:
-            if command == "exit":
-                if calculation is not None:
+            match parts[0]:
+                case "exit":
+                    if calculation is not None:
+                        calculation.shut_down()
+                    break
+                case "start":
+                    if calculation is not None:
+                        calculation.shut_down()
+                    path = parts[1]
+                    locks = []
+                    calculation = start_calculation(path, locks)
+                case _ if calculation is None:
+                    print("Nejdřív napiš: start config/VO1.json")
+                case "status":
+                    calculation.print_status()
+                case "pause":
+                    calculation.pause()
+                case "resume":
+                    calculation.resume()
+                case "restart":
                     calculation.shut_down()
-                break
-            elif command == "start":
-                if calculation is not None:
-                    calculation.shut_down()
-                path = parts[1]
-                locks = []
-                calculation = start_calculation(path, locks)
-            elif calculation is None:
-                print("Nejdřív napiš: start config/VO1.json")
-            elif command == "status":
-                calculation.print_status()
-            elif command == "pause":
-                calculation.pause()
-            elif command == "resume":
-                calculation.resume()
-            elif command == "restart":
-                calculation.shut_down()
-                calculation = start_calculation(path, locks)
-            else:
-                print("Neznámý příkaz")
+                    calculation = start_calculation(path, locks)
+                case "show":
+                    number = int(parts[1])
+                    print(format_table(number, calculation.found[number - 1]))
+                case _:
+                    print("Neznámý příkaz")
         except Exception as error:
             print("Chyba:", error)
 

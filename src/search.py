@@ -46,3 +46,20 @@ def split_work(settings,target):
                 new_tasks.append(schedule+[group])
         tasks=new_tasks
     return tasks
+
+def find_understaffed_days(settings):
+    without_minimum = dict(settings)
+    without_minimum["pravidla"] = []
+    for rule in settings["pravidla"]:
+        if rule["typ"] != "minimum":
+            without_minimum["pravidla"].append(rule)
+    understaffed = []
+    for day in range(1, settings["pocet_dni"] + 1):
+        empty = [()] * (day * 2 - 2)
+        possible = False
+        for day_shift in find_options(empty, without_minimum):
+            if find_options(empty + [day_shift], without_minimum):
+                possible = True
+        if not possible:
+            understaffed.append(day)
+    return understaffed
