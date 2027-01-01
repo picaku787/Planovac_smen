@@ -1,0 +1,27 @@
+{
+  "pocet_dni": 7,
+  "lekari": {
+    "Adam": ["chirurgie"],
+    "Barbora": ["chirurgie"],
+    "Cyril": ["chirurgie"],
+    "David": [],
+    "Eva": [],
+    "Filip": [],
+    "Gabriela": ["chirurgie", "intenzivni medicina"],
+    "Hana": ["anesteziologie"]
+  },
+  "obsazeni": {"D": 2, "N": 2},
+  "pravidla": [
+    {"typ": "jednou_denne"},
+    {"typ": "kvalifikace", "obor": "chirurgie", "pocet": 1},
+    {"typ": "jen_s", "lekar": "David", "s": ["Adam", "Gabriela"]},
+    {"typ": "ne_spolu", "lekari": ["Barbora", "Cyril"]},
+    {"typ": "nemuze", "lekar": "Eva", "dny": ["Ut", "Ct"]},
+    {"typ": "nemuze", "lekar": "Filip", "dny": ["So", "Ne"]},
+    {"typ": "max_v_rade", "lekar": "Gabriela", "sluzba": "N", "pocet": 1},
+    {"typ": "nemuze", "lekar": "Hana", "sluzba": "N"}
+  ],
+  "procesy": 4,
+  "limit": null,
+  "timeout": null
+}

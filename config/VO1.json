@@ -1,0 +1,11 @@
+{
+  "pocet_dni": 2,
+  "lekari": {"Adam": [], "Barbora": []},
+  "obsazeni": {"D": 1, "N": 1},
+  "pravidla": [
+    {"typ": "jednou_denne"}
+  ],
+  "procesy": 2,
+  "limit": null,
+  "timeout": null
+}

@@ -1,0 +1,17 @@
+{
+  "pocet_dni": 7,
+  "lekari": {"Adam": [], "Barbora": [],"Cyril": [], "David": [], "Eva": []},
+  "obsazeni": {"D": 1, "N": 1},
+  "pravidla": [
+    {"typ": "jednou_denne"} ,
+    {"typ": "nemuze" , "lekar": "Adam" , "dny": ["Po" , "St"]} ,
+    {"typ": "nemuze" , "lekar": "Barbora" , "dny": ["So","Ne"] } ,
+    {"typ": "nemuze" , "lekar": "Cyril" ,"sluzba": "D"},
+    {"typ": "po_noci_volno"},
+    {"typ": "minimum", "lekar": "David","pocet": 2},
+    {"typ": "maximum", "lekar": "Eva", "pocet": 3}
+  ],
+  "procesy": 4,
+  "limit": null,
+  "timeout": null
+}

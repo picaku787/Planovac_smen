@@ -1,0 +1,122 @@
+"""Author: Dominik Svoboda, C4a, Shift planning"""
+import multiprocessing as mp
+import os
+import queue
+import threading
+import time
+from datetime import datetime
+
+from search import search,split_work
+from rules import DAYS
+
+def worker(worker_id,settings,tasks,next_task,results,running,stop):
+    batch_size = 1000
+    if settings["limit"] is not None and settings["limit"] < 1000:
+        batch_size = settings["limit"]
+    while not stop.is_set():
+        with next_task.get_lock():
+            task_number=next_task.value
+            next_task.value += 1
+        if task_number >= len(tasks):
+            break
+        results.put((worker_id,"task",task_number))
+        batch=[]
+        for schedule in search(tasks[task_number],settings,running,stop):
+            batch.append(schedule)
+            if len(batch) == batch_size:
+                results.put((worker_id,"solutions",batch))
+                batch=[]
+        results.put((worker_id,"solutions",batch))
+    results.put((worker_id,"finished",None))
+
+class Calculation:
+    def __init__(self,settings):
+        self.settings = settings
+        self.state = "BĚŽÍ"
+        self.count=0
+        self.elapsed=0
+        self.activity={}
+        self.found=[]
+
+        self.running= mp.Event()
+        self.running.set()
+        self.stop= mp.Event()
+        self.next_task= mp.Value("i",0)
+        self.results= mp.Queue(maxsize=100)
+        self.tasks=split_work(settings,settings["procesy"]*20)
+
+        self.processes=[]
+        for worker_id in range(settings["procesy"]):
+            process=mp.Process(target=worker,daemon=True,args=(
+                worker_id,settings,self.tasks,self.next_task,self.results,self.running,self.stop
+            ))
+            process.start()
+            self.processes.append(process)
+
+        self.collector = threading.Thread(target=self.collect, daemon=True)
+        self.collector.start()
+
+    def request_stop(self,reason):
+        if self.state == "BĚŽÍ":
+            self.state = reason
+        self.stop.set()
+        self.running.set()
+
+    def shut_down(self):
+        self.request_stop("UKONČENO")
+        self.collector.join(5)
+        for process in self.processes:
+            process.join(1)
+            if process.is_alive():
+                process.terminate()
+
+    def pause(self):
+        self.running.clear()
+
+    def resume(self):
+        self.running.set()
+
+    def print_status(self):
+        state = self.state
+        if not self.running.is_set():
+            state="PAUZA"
+        print(f"{state}, rozpisů: {self.count}, čas: {self.elapsed:.1f} s")
+        for worker_id, process in enumerate(self.processes):
+            print(f"  pracovník {worker_id}: {self.activity.get(worker_id, 'startuje')}, běží: {process.is_alive()}")
+
+    def collect(self):
+        remaining = len(self.processes)
+        last_time = time.time()
+        while remaining>0:
+            try:
+                worker_id,kind,data=self.results.get(timeout=0.2)
+            except queue.Empty:
+                kind= None
+
+            now = time.time()
+            if self.running.is_set():
+                self.elapsed+= now-last_time
+            last_time = now
+
+            if kind=="task":
+                self.activity[worker_id] = f"úkol {data + 1} z {len(self.tasks)}"
+            elif kind == "solutions":
+                for schedule in data:
+                    if self.settings["limit"] is not None and self.count >= self.settings["limit"]:
+                        break
+                    self.count+=1
+                    if self.count<=100:
+                        self.found.append(schedule)
+            elif kind=="finished":
+                self.activity[worker_id]="hotovo"
+                remaining-=1
+
+            if self.settings["limit"] is not None and self.count >= self.settings["limit"]:
+                self.request_stop("LIMIT")
+            if self.settings["timeout"] is not None and self.elapsed >= self.settings["timeout"]:
+                self.request_stop("TIMEOUT")
+
+        if self.state == "BĚŽÍ":
+            self.state = "HOTOVO"
+        message = f"{self.state}, rozpisů: {self.count}, čas: {self.elapsed:.1f} s"
+        print(message)
