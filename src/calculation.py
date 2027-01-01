@@ -85,6 +85,10 @@ class Calculation:
         self.collector = threading.Thread(target=self.collect, daemon=True)
         self.collector.start()
 
+        start = time.time()
+        while len(self.activity) < len(self.processes) and time.time() - start < 10:
+            time.sleep(0.01)
+
     def request_stop(self,reason):
         if self.state == "BĚŽÍ":
             self.state = reason

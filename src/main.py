@@ -1,6 +1,7 @@
 """Author: Dominik Svoboda, C4a, Shift planning"""
 import json
 import multiprocessing as mp
+import os
 
 from calculation import Calculation, format_table
 from search import find_understaffed_days
@@ -31,11 +32,20 @@ def start_calculation(path, locks):
         return None
     return Calculation(settings)
 
+def create_locks(schedule, first_day, last_day):
+    locks = []
+    for day in range(first_day, last_day + 1):
+        day_shift = list(schedule[day * 2 - 2])
+        night_shift = list(schedule[day * 2 - 1])
+        locks.append({"typ": "zamek", "dny": [day], "sluzba": "D", "lekari": day_shift})
+        locks.append({"typ": "zamek", "dny": [day], "sluzba": "N", "lekari": night_shift})
+    return locks
+
 def main():
     calculation = None
     path = ""
     locks = []
-    print("Příkazy: start config/VO1.json, status, pause, resume, restart, exit")
+    print("Příkazy: start config/VO1.json, status, pause, resume, restart, show 1, lock 1 1 2, unlock, exit")
     while True:
         parts = input("> ").split()
         if not parts:
@@ -66,6 +76,15 @@ def main():
                 case "show":
                     number = int(parts[1])
                     print(format_table(number, calculation.found[number - 1]))
+                case "lock":
+                    schedule = calculation.found[int(parts[1]) - 1]
+                    locks += create_locks(schedule, int(parts[2]), int(parts[3]))
+                    calculation.shut_down()
+                    calculation = start_calculation(path, locks)
+                case "unlock":
+                    locks = []
+                    calculation.shut_down()
+                    calculation = start_calculation(path, locks)
                 case _:
                     print("Neznámý příkaz")
         except Exception as error:
@@ -73,4 +92,5 @@ def main():
 
 if __name__ == "__main__":
     mp.freeze_support()
+    os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     main()

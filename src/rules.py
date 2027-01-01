@@ -98,8 +98,10 @@ def max_in_row(schedule,shift_number,rule,settings):
         day-=1
     return in_row <= rule["pocet"]
 
-
-
+def locked(schedule, shift_number, rule, settings):
+    if not applies(rule, shift_number):
+        return True
+    return set(schedule[shift_number]) == set(rule["lekari"])
 
 RULES = {
     "jednou_denne": once_per_day,
@@ -111,4 +113,5 @@ RULES = {
     "ne_spolu": not_together,
     "jen_s": only_with,
     "max_v_rade": max_in_row,
+    "zamek": locked
 }
